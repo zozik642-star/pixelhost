@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PIXELHOST — GAME HOSTING</title>
+<style>
+:root{
+  --bg:#06030c;
+  --bg-2:#100720;
+  --card:rgba(22, 11, 42, 0.8);
+  --card-solid:#160b2a;
+  --ink:#ffffff;
+  --muted:#b7a8d6;
+  --line:rgba(217, 70, 239, 0.25);
+  --line-soft:rgba(255, 255, 255, 0.08);
+  --pink:#ec4899;
+  --magenta:#d946ef;
+  --purple:#7c3aed;
+  --ok:#34d399;
+  --warn:#fbbf24;
+  --err:#fb7185;
+  --glow-pink:0 0 28px rgba(236, 72, 153, 0.48);
+  --glow-purple:0 0 38px rgba(124, 58, 237, 0.35);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse 85% 45% at 50% -10%, rgba(168, 85, 247, 0.28), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 92% 24%, rgba(236, 72, 153, 0.16), transparent 70%),
+    radial-gradient(ellipse 45% 35% at 8% 72%, rgba(124, 58, 237, 0.14), transparent 70%),
+    var(--bg);
+  color:var(--ink);
+  font:400 1rem/1.55 "Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  overflow-x:hidden;
+  position:relative;
+}
+
+/* Фоновые атмосферные свечения */
+body::before,body::after{
+  content:"";position:fixed;z-index:0;border-radius:50%;filter:blur(110px);pointer-events:none;
+  opacity:.35;animation:nebula 14s ease-in-out infinite alternate;
+}
+body::before{width:28rem;height:28rem;background:#6d28d9;top:-8rem;left:-8rem}
+body::after{width:24rem;height:24rem;background:#be185d;bottom:8%;right:-8rem;animation-delay:-7s}
+@keyframes nebula{
+  0%{transform:translate(0,0) scale(1)}
+  100%{transform:translate(28px,20px) scale(1.08)}
+}
+
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{
+  outline:2px solid var(--pink);outline-offset:2px;
+}
+.hidden{display:none!important}
+
+/* Кастомный скроллбар */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:#090412}
+::-webkit-scrollbar-thumb{background:#3b1d6a;border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background:var(--pink)}
+
+/* --- Тост-уведомления --- */
+.toast-wrap{
+  position:fixed;bottom:1.25rem;right:1.25rem;z-index:120;
+  display:grid;gap:.55rem;max-width:23rem;pointer-events:none;
+}
+.toast{
+  pointer-events:auto;
+  padding:.82rem 1.1rem;border-radius:14px;
+  background:rgba(25, 12, 50, 0.95);backdrop-filter:blur(12px);
+  border:1px solid var(--pink);
+  color:#fff;font-size:.9rem;font-weight:600;
+  box-shadow:0 14px 35px rgba(0,0,0,.78), 0 0 22px rgba(236,72,153,.35);
+  animation:slideUp .25s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+
+/* --- Верхняя панель --- */
+.header{
+  position:sticky;top:0;z-index:40;
+  background:rgba(10, 4, 22, 0.84);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(217, 70, 239, 0.35);
+  box-shadow:0 10px 35px rgba(0,0,0,.6);
+}
+.header::after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;
+  background:linear-gradient(90deg, transparent, var(--purple), var(--pink), var(--purple), transparent);
+}
+.header-in{
+  position:relative;z-index:2;
+  max-width:78rem;margin:0 auto;padding:.78rem 1.25rem;
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+}
+.brand{display:flex;align-items:center;gap:.72rem;flex-shrink:0;transition:transform .2s}
+.brand:hover{transform:translateY(-1px)}
+.brand-logo{
+  width:2.55rem;height:2.55rem;border-radius:12px;
+  background:linear-gradient(135deg, #2e1065, #581c87);
+  border:1px solid rgba(236, 72, 153, 0.7);
+  box-shadow:0 0 20px rgba(217, 70, 239, 0.4), inset 0 1px 0 rgba(255,255,255,.25);
+  display:grid;place-items:center;
+}
+.brand-titles{display:flex;flex-direction:column;line-height:1}
+.brand-name{
+  font-size:1.24rem;font-weight:900;letter-spacing:.08em;
+  background:linear-gradient(90deg, #fff, #f5d0fe);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.brand-sub{font-size:.62rem;font-weight:800;letter-spacing:.26em;color:var(--pink);margin-top:3px}
+
+.nav{display:flex;align-items:center;gap:1.6rem}
+.nav a{
+  font-size:.93rem;font-weight:600;color:var(--muted);
+  position:relative;padding:.3rem 0;transition:color .2s;
+}
+.nav a::after{
+  content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--pink),var(--purple));
+  box-shadow:0 0 10px var(--pink);
+  transform:scaleX(0);transform-origin:center;transition:transform .25s cubic-bezier(.4,0,.2,1);
+}
+.nav a:hover{color:#fff}
+.nav a:hover::after{transform:scaleX(1)}
+
+.header-actions{display:flex;align-items:center;gap:.6rem}
+
+/* Общие эффекты наведения на кнопки */
+.btn-ghost,.btn-neon,.btn-cta,.btn-cta-sec,.plan-btn{
+  position:relative;overflow:hidden;
+}
+.btn-neon::before,.btn-cta::before,.plan-btn::before{
+  content:"";position:absolute;top:0;left:-120%;width:70%;height:100%;
+  background:linear-gradient(110deg, transparent, rgba(255,255,255,.28), transparent);
+  transform:skewX(-22deg);transition:left .55s ease;pointer-events:none;
+}
+.btn-neon:hover::before,.btn-cta:hover::before,.plan-btn:hover::before{left:140%}
+
+.btn-ghost{
+  padding:.54rem 1.05rem;border-radius:999px;
+  border:1px solid rgba(236, 72, 153, 0.5);
+  background:rgba(30, 12, 60, 0.6);color:#fff;
+  font-size:.86rem;font-weight:700;transition:all .22s ease;
+}
+.btn-ghost:hover{
+  border-color:var(--pink);background:rgba(236,72,153,.14);
+  box-shadow:0 0 18px rgba(236,72,153,.35);transform:translateY(-2px);
+}
+.btn-ghost:active,.btn-neon:active,.btn-cta:active,.plan-btn:active{transform:translateY(0) scale(.98)}
+
+.btn-neon{
+  padding:.56rem 1.2rem;border-radius:999px;border:0;
+  background:linear-gradient(90deg, var(--pink), var(--purple));
+  color:#fff;font-size:.86rem;font-weight:700;
+  box-shadow:0 6px 20px rgba(236, 72, 153, 0.4);
+  transition:transform .22s ease,filter .22s ease,box-shadow .22s ease;
+}
+.btn-neon:hover{transform:translateY(-2px);filter:brightness(1.1);box-shadow:var(--glow-pink)}
+
+.burger{
+  display:none;width:2.5rem;height:2.5rem;border-radius:11px;
+  border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;font-size:1.2rem;
+  transition:border-color .2s,background .2s;
+}
+.burger:hover{border-color:var(--pink);background:rgba(236,72,153,.12)}
+.mobile-menu{
+  display:none;flex-direction:column;gap:.4rem;
+  padding:.85rem 1.25rem 1.2rem;border-top:1px solid var(--line-soft);
+  background:rgba(10, 4, 20, 0.98);
+  animation:fadeDown .2s ease both;
+}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.mobile-menu.open{display:flex}
+.mobile-menu a{padding:.62rem .85rem;border-radius:10px;font-weight:600;color:var(--muted);transition:all .18s}
+.mobile-menu a:hover{background:rgba(236,72,153,.14);color:#fff}
+.mobile-actions{display:flex;gap:.6rem;padding-top:.5rem}
+.mobile-actions button{flex:1}
+
+/* --- Основной контейнер --- */
+.container{position:relative;z-index:1;max-width:78rem;margin:0 auto;padding:1.85rem 1.25rem 4.5rem}
+
+/* --- Главный баннер (Hero) --- */
+.hero{
+  position:relative;overflow:hidden;border-radius:28px;
+  border:1px solid rgba(217, 70, 239, 0.38);
+  background:
+    radial-gradient(circle at 76% 42%, var(--hero-glow, rgba(236, 72, 153, 0.28)), transparent 54%),
+    radial-gradient(circle at 18% 82%, rgba(124, 58, 237, 0.28), transparent 55%),
+    linear-gradient(135deg, #140826 0%, #090412 58%, #210c3d 100%);
+  min-height:28rem;
+  padding:3.2rem 3.4rem 4.6rem;
+  display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:2rem;
+  box-shadow:0 32px 75px -20px rgba(0,0,0,.88), inset 0 1px 0 rgba(255,255,255,.1);
+  transition:background .45s ease, border-color .35s ease;
+}
+.hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.17;
+  background-image:
+    linear-gradient(to right, rgba(217,70,239,.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(217,70,239,.45) 1px, transparent 1px);
+  background-size:38px 38px;
+  mask-image:radial-gradient(circle at 72% 45%, #000 5%, transparent 74%);
+  -webkit-mask-image:radial-gradient(circle at 72% 45%, #000 5%, transparent 74%);
+}
+.hero::after{
+  content:"";position:absolute;inset:auto 0 0 0;height:6rem;pointer-events:none;
+  background:linear-gradient(to top, rgba(6,3,12,.55), transparent);
+}
+.hero-content{position:relative;z-index:2}
+.hero-content.anim-swap,.hero-visual.anim-swap{animation:heroSwap .38s cubic-bezier(.16,1,.3,1) both}
+@keyframes heroSwap{
+  from{opacity:0;transform:translateY(10px) scale(.985)}
+  to{opacity:1;transform:none}
+}
+
+.hero-badge{
+  display:inline-flex;align-items:center;gap:.45rem;
+  padding:.38rem .92rem;border-radius:999px;
+  background:rgba(236, 72, 153, 0.14);
+  border:1px solid rgba(236, 72, 153, 0.48);
+  box-shadow:0 0 18px rgba(236,72,153,.2);
+  color:#fbcfe8;font-size:.79rem;font-weight:700;letter-spacing:.04em;
+  margin-bottom:1.05rem;
+}
+.hero-title{
+  margin:0 0 .9rem;
+  font-size:clamp(2.4rem, 5.2vw, 3.95rem);
+  font-weight:900;line-height:1.02;letter-spacing:.03em;text-transform:uppercase;
+  text-shadow:0 6px 0 rgba(59, 7, 100, 0.88), 0 16px 38px rgba(0,0,0,.78);
+}
+.hero-desc{margin:0 0 1.85rem;max-width:30rem;color:#dfd5f4;font-size:1.06rem}
+.hero-btns{display:flex;flex-wrap:wrap;gap:.85rem;align-items:center}
+
+.btn-cta{
+  display:inline-flex;align-items:center;justify-content:center;gap:.55rem;
+  padding:.88rem 1.75rem;border-radius:999px;border:0;
+  background:linear-gradient(90deg, var(--pink), var(--magenta), var(--purple));
+  background-size:200% 100%;color:#fff;font-weight:800;font-size:.98rem;
+  box-shadow:var(--glow-pink);
+  transition:transform .22s ease, background-position .35s ease, box-shadow .22s ease;
+}
+.btn-cta:hover{transform:translateY(-2px);background-position:100% 0;box-shadow:0 0 38px rgba(236,72,153,.68)}
+
+.btn-cta-sec{
+  display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
+  padding:.86rem 1.4rem;border-radius:999px;
+  border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.05);
+  backdrop-filter:blur(8px);color:#fff;font-weight:700;font-size:.94rem;
+  transition:border-color .22s,background .22s,transform .22s,box-shadow .22s;
+}
+.btn-cta-sec:hover{
+  border-color:var(--pink);background:rgba(236,72,153,.14);
+  transform:translateY(-2px);box-shadow:0 8px 22px rgba(236,72,153,.22);
+}
+
+.hero-visual{
+  position:relative;z-index:2;display:grid;place-items:center;min-height:19.5rem;
+  animation:floatHero 4.8s ease-in-out infinite;
+}
+@keyframes floatHero{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.hero-visual svg{width:100%;max-width:27rem;height:auto;filter:drop-shadow(0 26px 32px rgba(0,0,0,.75))}
+
+/* --- 5 карточек игр --- */
+.games-strip{
+  position:relative;z-index:6;
+  max-width:65rem;margin:-2.55rem auto 0;padding:0 1rem;
+  display:grid;grid-template-columns:repeat(5, 1fr);gap:.9rem;
+}
+.game-tab{
+  position:relative;height:5.7rem;border-radius:16px;overflow:hidden;
+  border:1px solid rgba(217, 70, 239, 0.35);
+  background:#120822;color:#fff;padding:.65rem .75rem;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;
+  box-shadow:0 14px 30px rgba(0,0,0,.7);
+  transition:transform .24s cubic-bezier(.2,.8,.2,1), border-color .24s, box-shadow .24s;
+}
+.game-tab::before{
+  content:"";position:absolute;inset:0;opacity:.9;
+  background:var(--tab-bg);transition:opacity .24s,transform .35s ease;
+}
+.game-tab::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg, rgba(6,3,12,.1), rgba(6,3,12,.78));
+}
+.game-tab:hover{transform:translateY(-6px);border-color:#f472b6;box-shadow:0 18px 34px rgba(236,72,153,.28)}
+.game-tab:hover::before{transform:scale(1.08)}
+.game-tab.active{
+  border:2.5px solid #ffffff;
+  box-shadow:0 0 24px rgba(255,255,255,.38), 0 0 38px rgba(236,72,153,.58);
+  transform:translateY(-7px);
+}
+.game-tab-icon{
+  position:relative;z-index:2;width:1.75rem;height:1.75rem;
+  display:grid;place-items:center;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7));
+}
+.game-tab-title{
+  position:relative;z-index:2;font-weight:900;font-size:.92rem;line-height:1.1;
+  letter-spacing:.03em;text-shadow:0 2px 10px rgba(0,0,0,.95);
+}
+.game-tab-sub{position:relative;z-index:2;font-size:.69rem;font-weight:600;color:#f5d0fe;opacity:.92}
+
+/* --- Секции --- */
+.section{margin-top:4.8rem}
+.sec-head{text-align:center;margin-bottom:2.2rem}
+.sec-kicker{
+  display:inline-block;font-size:.75rem;font-weight:800;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--pink);margin-bottom:.45rem;
+}
+.sec-head h2{margin:0 0 .5rem;font-size:clamp(1.7rem, 3.6vw, 2.35rem);font-weight:900}
+.sec-head h2 span{
+  background:linear-gradient(90deg, var(--pink), #c084fc);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.sec-head p{margin:0 auto;max-width:40rem;color:var(--muted)}
+
+/* --- Преимущества --- */
+.features-grid{display:grid;grid-template-columns:repeat(4, 1fr);gap:1.15rem}
+.feat-card{
+  position:relative;overflow:hidden;
+  background:var(--card);border:1px solid var(--line);border-radius:20px;
+  padding:1.5rem;backdrop-filter:blur(14px);
+  box-shadow:0 16px 35px -20px rgba(0,0,0,.7);
+  transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease;
+}
+.feat-card::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--pink),var(--purple),transparent);
+  opacity:0;transition:opacity .25s ease;
+}
+.feat-card:hover{
+  transform:translateY(-5px);border-color:var(--pink);
+  box-shadow:0 20px 40px -15px rgba(236,72,153,.38);
+}
+.feat-card:hover::before{opacity:1}
+.feat-ico{
+  width:2.9rem;height:2.9rem;border-radius:13px;display:grid;place-items:center;font-size:1.35rem;
+  background:linear-gradient(135deg, rgba(236,72,153,.24), rgba(124,58,237,.28));
+  border:1px solid rgba(236,72,153,.48);margin-bottom:1.05rem;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+  transition:transform .24s ease;
+}
+.feat-card:hover .feat-ico{transform:scale(1.08) rotate(-3deg)}
+.feat-card h3{margin:0 0 .45rem;font-size:1.06rem}
+.feat-card p{margin:0;color:var(--muted);font-size:.9rem}
+
+/* --- Плашка демо-тарифов и период --- */
+.demo-banner{
+  max-width:49rem;margin:0 auto 1.6rem;padding:.82rem 1.2rem;border-radius:14px;
+  background:rgba(251, 191, 36, 0.08);border:1px solid rgba(251, 191, 36, 0.35);
+  color:#fde68a;font-size:.87rem;text-align:center;
+}
+.billing-switch{display:flex;justify-content:center;margin-bottom:2.1rem}
+.bill-pill{
+  display:inline-flex;padding:.32rem;border-radius:999px;
+  background:#120822;border:1px solid var(--line);gap:.25rem;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.5);
+}
+.bill-pill button{
+  border:0;background:transparent;color:var(--muted);
+  padding:.48rem 1.1rem;border-radius:999px;font-size:.86rem;font-weight:700;transition:all .22s ease;
+}
+.bill-pill button:hover{color:#fff}
+.bill-pill button.active{
+  background:linear-gradient(90deg, var(--pink), var(--purple));color:#fff;
+  box-shadow:0 4px 16px rgba(236,72,153,.4);
+}
+
+/* --- Тарифы --- */
+.plans-grid{display:grid;grid-template-columns:repeat(3, 1fr);gap:1.35rem}
+.plan-card{
+  position:relative;display:flex;flex-direction:column;
+  background:var(--card);border:1px solid var(--line);border-radius:22px;
+  padding:1.9rem;backdrop-filter:blur(14px);
+  box-shadow:0 20px 45px -24px rgba(0,0,0,.85);
+  transition:transform .26s cubic-bezier(.2,.8,.2,1),border-color .26s,box-shadow .26s;
+  animation:cardPop .35s ease both;
+}
+@keyframes cardPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.plan-card:hover{
+  transform:translateY(-6px);border-color:#e879f9;
+  box-shadow:0 26px 50px -18px rgba(124,58,237,.45);
+}
+.plan-card.popular{
+  border:2px solid var(--pink);
+  background:linear-gradient(180deg, rgba(88, 28, 135, 0.45) 0%, var(--card) 100%);
+  box-shadow:0 24px 55px -18px rgba(236, 72, 153, 0.42);
+}
+.plan-card.popular:hover{
+  box-shadow:0 28px 65px -15px rgba(236, 72, 153, 0.58);
+}
+.plan-tag{
+  position:absolute;top:-.85rem;right:1.35rem;
+  padding:.26rem .9rem;border-radius:999px;font-size:.72rem;font-weight:800;letter-spacing:.06em;
+  background:linear-gradient(90deg, var(--pink), var(--purple));color:#fff;
+  box-shadow:0 4px 16px rgba(236,72,153,.55);
+}
+.plan-demo-chip{
+  display:inline-block;align-self:flex-start;
+  font-size:.71rem;font-weight:700;padding:.22rem .62rem;border-radius:7px;
+  background:rgba(251, 191, 36, 0.12);border:1px solid rgba(251, 191, 36, 0.35);color:#fde68a;
+  margin-bottom:.75rem;
+}
+.plan-name{margin:0;font-size:1.32rem;font-weight:800}
+.plan-price{
+  margin:.75rem 0 1.25rem;font-size:2.15rem;font-weight:900;font-variant-numeric:tabular-nums;
+  background:linear-gradient(90deg, #fff, #f5d0fe);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.plan-price span{font-size:.9rem;font-weight:600;color:var(--muted);-webkit-text-fill-color:var(--muted)}
+.plan-specs{
+  list-style:none;padding:0;margin:0 0 1.7rem;display:grid;gap:.68rem;
+  color:#e9d5ff;font-size:.92rem;flex:1;
+}
+.plan-specs li{display:flex;align-items:center;gap:.58rem}
+.plan-specs li::before{content:"◆";color:var(--pink);font-size:.72rem;flex-shrink:0;text-shadow:0 0 8px var(--pink)}
+.plan-btn{
+  width:100%;padding:.88rem;border-radius:12px;
+  border:1px solid rgba(236,72,153,.5);
+  background:rgba(124, 58, 237, 0.24);color:#fff;
+  font-weight:800;font-size:.95rem;transition:all .22s ease;
+}
+.plan-card.popular .plan-btn{
+  border-color:transparent;background:linear-gradient(90deg, var(--pink), var(--purple));
+  box-shadow:0 8px 24px rgba(236,72,153,.38);
+}
+.plan-btn:hover{
+  background:linear-gradient(90deg, var(--pink), var(--purple));
+  border-color:transparent;transform:translateY(-2px);box-shadow:0 10px 26px rgba(236,72,153,.45);
+}
+
+/* --- Футер --- */
+.footer{
+  position:relative;z-index:1;
+  border-top:1px solid var(--line);
+  background:rgba(8, 3, 16, 0.94);
+  padding:2.85rem 1.25rem 2rem;
+}
+.footer-in{
+  max-width:78rem;margin:0 auto;
+  display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:2rem;
+}
+.footer h4{margin:0 0 .8rem;font-size:.98rem;color:#fff}
+.footer p,.footer li{color:var(--muted);font-size:.88rem}
+.footer ul{list-style:none;padding:0;margin:0;display:grid;gap:.48rem}
+.footer a{transition:color .18s}
+.footer a:hover{color:var(--pink)}
+.footer-bottom{
+  max-width:78rem;margin:2rem auto 0;padding-top:1.25rem;
+  border-top:1px solid var(--line-soft);
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;
+  color:var(--muted);font-size:.82rem;
+}
+
+/* --- Единый стиль модальных окон --- */
+.modal{
+  position:fixed;inset:0;z-index:90;
+  background:rgba(4, 2, 10, 0.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  display:grid;place-items:center;padding:1rem;overflow-y:auto;
+}
+.mbox{
+  width:min(32rem, 100%);max-height:92vh;overflow-y:auto;
+  background:linear-gradient(165deg, #170b2b 0%, #0e061b 100%);
+  border:1px solid rgba(236,72,153,.45);border-radius:22px;padding:1.7rem;
+  box-shadow:0 32px 75px rgba(0,0,0,.9), var(--glow-purple), inset 0 1px 0 rgba(255,255,255,.09);
+  animation:modalIn .24s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.mbox.wide{width:min(54rem, 100%)}
+.mhead{
+  display:flex;justify-content:space-between;align-items:center;gap:1rem;
+  margin-bottom:1.1rem;padding-bottom:.85rem;border-bottom:1px solid var(--line-soft);
+}
+.mhead h3{
+  margin:0;font-size:1.28rem;font-weight:800;
+  background:linear-gradient(90deg,#fff,#f5d0fe);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.xbtn{
+  width:2.2rem;height:2.2rem;border-radius:999px;flex-shrink:0;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:#fff;font-size:1rem;
+  transition:all .22s ease;
+}
+.xbtn:hover{border-color:var(--pink);color:var(--pink);transform:rotate(90deg);background:rgba(236,72,153,.12)}
+
+.proto-note{
+  padding:.78rem .95rem;border-radius:12px;margin-bottom:1.1rem;
+  background:rgba(251, 191, 36, 0.08);border:1px solid rgba(251, 191, 36, 0.32);
+  color:#fde68a;font-size:.84rem;line-height:1.45;
+}
+.proto-note strong{color:#fff}
+
+.tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:.3rem;padding:.3rem;
+  border-radius:12px;background:#090412;border:1px solid var(--line);margin-bottom:1.1rem;
+}
+.tabs button{
+  padding:.58rem;border-radius:9px;border:0;background:transparent;
+  color:var(--muted);font-weight:700;font-size:.9rem;transition:all .2s;
+}
+.tabs button:hover{color:#fff}
+.tabs button.active{
+  background:linear-gradient(90deg, var(--pink), var(--purple));color:#fff;
+  box-shadow:0 4px 14px rgba(236,72,153,.35);
+}
+
+.field{display:block;margin-bottom:.9rem;font-size:.88rem;font-weight:600;color:var(--muted)}
+.field input{
+  width:100%;margin-top:.35rem;padding:.78rem .95rem;border-radius:11px;
+  border:1px solid var(--line);background:#080311;color:#fff;font:inherit;
+  transition:border-color .2s,box-shadow .2s;
+}
+.field input:focus{outline:none;border-color:var(--pink);box-shadow:0 0 0 3px rgba(236,72,153,.24)}
+.mmsg{min-height:1.25rem;margin:.7rem 0 0;font-size:.88rem;color:#f9a8d4}
+
+/* Личный кабинет и Панель */
+.panel-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:1.15rem}
+.box-sub{
+  background:rgba(10, 4, 20, 0.85);border:1px solid var(--line);border-radius:16px;padding:1.15rem;
+}
+.box-sub h4{margin:0 0 .8rem;font-size:.98rem;color:#f5d0fe}
+.kv{display:grid;gap:.55rem;font-size:.88rem}
+.kv-row{display:flex;justify-content:space-between;gap:.6rem;border-bottom:1px solid var(--line-soft);padding-bottom:.42rem}
+.kv-row span:first-child{color:var(--muted)}
+.ip-row{display:flex;gap:.5rem;margin-bottom:.85rem}
+.ip-box{
+  flex:1;min-width:0;padding:.6rem .85rem;border-radius:10px;
+  background:#05020a;border:1px solid var(--line);
+  font-family:Consolas,monospace;font-size:.88rem;color:#f5d0fe;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.85rem}
+.btn-ctrl{
+  padding:.52rem .88rem;border-radius:10px;border:1px solid var(--line);
+  background:rgba(124,58,237,.22);color:#fff;font-size:.83rem;font-weight:700;
+  transition:all .18s ease;
+}
+.btn-ctrl:hover{border-color:var(--pink);background:rgba(236,72,153,.26);transform:translateY(-1px)}
+.console{
+  background:#040108;border:1px solid var(--line);border-radius:12px;padding:.88rem;
+  font:400 .79rem/1.5 Consolas,monospace;color:#c4b5fd;
+  height:11.2rem;overflow:auto;white-space:pre-wrap;
+}
+.srv-item{
+  display:flex;justify-content:space-between;align-items:center;gap:.75rem;
+  padding:.72rem .88rem;border-radius:12px;background:#080410;border:1px solid var(--line-soft);
+  margin-bottom:.55rem;cursor:pointer;transition:border-color .18s,background .18s;
+}
+.srv-item:hover,.srv-item.active{border-color:var(--pink);background:rgba(236,72,153,.08)}
+.status-pill{
+  font-size:.73rem;font-weight:700;padding:.2rem .58rem;border-radius:999px;white-space:nowrap;
+  background:rgba(251, 191, 36, 0.14);color:#fde68a;border:1px solid rgba(251, 191, 36, 0.35);
+}
+
+/* --- Адаптация под планшеты и телефоны --- */
+@media (max-width:960px){
+  .hero{grid-template-columns:1fr;text-align:center;padding:2.3rem 1.5rem 2.6rem}
+  .hero-desc{margin-left:auto;margin-right:auto}
+  .hero-btns{justify-content:center}
+  .games-strip{margin-top:1rem;padding:0;grid-template-columns:repeat(3, 1fr)}
+  .features-grid{grid-template-columns:repeat(2, 1fr)}
+  .plans-grid{grid-template-columns:1fr}
+  .footer-in{grid-template-columns:1fr}
+  .panel-grid{grid-template-columns:1fr}
+  .nav,.header-actions{display:none}
+  .burger{display:grid;place-items:center}
+}
+@media (max-width:560px){
+  .container{padding:1.15rem .9rem 3.5rem}
+  .hero{padding:1.75rem 1.1rem 2rem;min-height:auto;border-radius:20px}
+  .hero-visual{min-height:14rem}
+  .hero-btns{flex-direction:column;width:100%}
+  .btn-cta,.btn-cta-sec{width:100%}
+  .games-strip{grid-template-columns:repeat(2, 1fr);gap:.65rem}
+  .game-tab{height:5rem}
+  .features-grid{grid-template-columns:1fr}
+  .mbox{padding:1.25rem;border-radius:18px}
+  .ip-row{flex-direction:column}
+  .toast-wrap{left:.9rem;right:.9rem;bottom:.9rem;max-width:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+<header class="header">
+  <div class="header-in">
+    <a href="#" class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M4 5h16L8 19h12" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand-titles">
+        <span class="brand-name">PIXELHOST</span>
+        <span class="brand-sub">GAME HOSTING</span>
+      </div>
+    </a>
+
+    <nav class="nav" aria-label="Основное меню">
+      <a href="#">Главная</a>
+      <a href="#games" data-jump="minecraft">Игры</a>
+      <a href="#features">Преимущества</a>
+      <a href="#plans">Тарифы</a>
+    </nav>
+
+    <div class="header-actions">
+      <button class="btn-ghost" id="openAuthBtn" type="button">Личный кабинет</button>
+      <button class="btn-neon" id="openPanelBtn" type="button">Панель серверов</button>
+    </div>
+
+    <button class="burger" id="burgerBtn" type="button" aria-label="Открыть меню">☰</button>
+  </div>
+
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#" class="mob-link">Главная</a>
+    <a href="#games" class="mob-link">Игры</a>
+    <a href="#features" class="mob-link">Преимущества</a>
+    <a href="#plans" class="mob-link">Тарифы</a>
+    <div class="mobile-actions">
+      <button class="btn-ghost" id="mobAuthBtn" type="button">Личный кабинет</button>
+      <button class="btn-neon" id="mobPanelBtn" type="button">Панель серверов</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Главный баннер -->
+  <section class="hero" id="games">
+    <div class="hero-content" id="heroContent">
+      <div class="hero-badge" id="heroBadge">🎮 Игровое направление • Minecraft</div>
+      <h1 class="hero-title" id="heroTitle">MINECRAFT</h1>
+      <p class="hero-desc" id="heroDesc">Создавайте миры, устанавливайте моды и собирайте друзей на одном сервере. Выберите игру ниже, чтобы посмотреть демонстрационные тарифы.</p>
+      <div class="hero-btns">
+        <a href="#plans" class="btn-cta">Выбрать тариф →</a>
+        <button class="btn-cta-sec" id="heroPanelBtn" type="button">Открыть панель</button>
+      </div>
+    </div>
+    <div class="hero-visual" id="heroVisual"></div>
+  </section>
+
+  <!-- 5 карточек игр -->
+  <div class="games-strip" id="gamesStrip" role="tablist" aria-label="Выбор игры"></div>
+
+  <!-- Преимущества платформы (архитектурные цели без вымышленных гарантий) -->
+  <section class="section" id="features">
+    <div class="sec-head">
+      <span class="sec-kicker">Концепция платформы</span>
+      <h2>Возможности <span>PIXELHOST</span></h2>
+      <p>Интерфейс и структура проекта подготовлены для подключения реального игрового бэкенда.</p>
+    </div>
+    <div class="features-grid">
+      <article class="feat-card">
+        <div class="feat-ico">🚀</div>
+        <h3>Быстрое развёртывание</h3>
+        <p>Архитектура рассчитана на автоматическое создание игровых контейнеров через API после оплаты.</p>
+      </article>
+      <article class="feat-card">
+        <div class="feat-ico">🎛️</div>
+        <h3>Единая веб-панель</h3>
+        <p>Управление сервером, просмотр консоли и быстрое копирование IP-адреса в одном окне.</p>
+      </article>
+      <article class="feat-card">
+        <div class="feat-ico">🧩</div>
+        <h3>5 популярных игр</h3>
+        <p>Отдельные профили для Minecraft, Rust, Left 4 Dead 2, Project Zomboid и Terraria.</p>
+      </article>
+      <article class="feat-card">
+        <div class="feat-ico">💳</div>
+        <h3>Расчёт в тенге (₸)</h3>
+        <p>Тарифная сетка изначально адаптирована под валюту ₸ и подключение локальных платёжных шлюзов.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- Тарифы -->
+  <section class="section" id="plans">
+    <div class="sec-head">
+      <span class="sec-kicker">Тарифная сетка</span>
+      <h2 id="plansTitle">Тарифы для <span>Minecraft</span></h2>
+      <p>Выберите подходящий демонстрационный профиль и нажмите «Заказать сервер».</p>
+    </div>
+
+    <div class="demo-banner">
+      ⚠️ <strong>Демонстрационные тарифы:</strong> цены в тенге (₸) и параметры приведены как пример для макета. Реальные характеристики узлов, SLA и оплата появятся после подключения серверной части.
+    </div>
+
+    <div class="billing-switch">
+      <div class="bill-pill" id="billingSwitch">
+        <button type="button" data-mult="1" data-label="/ мес" class="active">1 месяц</button>
+        <button type="button" data-mult="2.7" data-label="/ 3 мес">3 месяца</button>
+        <button type="button" data-mult="10" data-label="/ год">1 год</button>
+      </div>
+    </div>
+
+    <div class="plans-grid" id="plansGrid"></div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-in">
+    <div>
+      <h4>PIXELHOST — GAME HOSTING</h4>
+      <p>Игровой проект. Фронтенд-основа сайта, личного кабинета и панели управления серверами с расчётом тарифов в ₸.</p>
+    </div>
+    <div>
+      <h4>Навигация</h4>
+      <ul>
+        <li><a href="#">Главная</a></li>
+        <li><a href="#games">Игры</a></li>
+        <li><a href="#features">Возможности</a></li>
+        <li><a href="#plans">Демо-тарифы</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Сервисы (UI)</h4>
+      <ul>
+        <li><a href="#" id="footAuth">Регистрация и вход</a></li>
+        <li><a href="#" id="footCabinet">Личный кабинет</a></li>
+        <li><a href="#" id="footPanel">Панель серверов</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 PIXELHOST — GAME HOSTING</span>
+    <span>Статус: Frontend-прототип (без подключённого бэкенда)</span>
+  </div>
+</footer>
+
+<!-- Модальное окно: Авторизация / Регистрация -->
+<div class="modal hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="mbox">
+    <div class="mhead">
+      <h3 id="authTitle">Аккаунт PIXELHOST</h3>
+      <button class="xbtn" type="button" data-close="authModal" aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="proto-note">
+      <strong>Режим интерфейса (без сервера):</strong> настоящая регистрация требует серверной БД, хэширования паролей и JWT-сессий. Здесь можно протестировать внешний вид входа и открыть макет личного кабинета.
+    </div>
+
+    <div class="tabs" id="authTabs">
+      <button type="button" class="active" data-mode="login">Вход</button>
+      <button type="button" data-mode="register">Регистрация</button>
+    </div>
+
+    <form id="authForm" novalidate>
+      <label class="field hidden" id="regNameField">
+        Имя игрока
+        <input id="authName" type="text" placeholder="Например: SteveKZ">
+      </label>
+      <label class="field">
+        Электронная почта
+        <input id="authEmail" type="email" placeholder="player@example.com">
+      </label>
+      <label class="field">
+        Пароль
+        <input id="authPass" type="password" placeholder="Минимум 6 символов">
+      </label>
+      <button class="btn-cta" style="width:100%" id="authSubmitBtn" type="submit">Войти в кабинет (демо)</button>
+      <p class="mmsg" id="authMsg"></p>
+    </form>
+  </div>
+</div>
+
+<!-- Модальное окно: Личный кабинет -->
+<div class="modal hidden" id="cabinetModal" role="dialog" aria-modal="true" aria-labelledby="cabTitle">
+  <div class="mbox wide">
+    <div class="mhead">
+      <h3 id="cabTitle">Личный кабинет</h3>
+      <button class="xbtn" type="button" data-close="cabinetModal" aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="proto-note">
+      <strong>Макет кабинета:</strong> данные профиля и заявки хранятся временно в вашем браузере для демонстрации UI. Для работы с реальными пользователями и балансом в ₸ нужен backend API.
+    </div>
+
+    <div class="panel-grid">
+      <div class="box-sub">
+        <h4>Профиль игрока</h4>
+        <div class="kv">
+          <div class="kv-row"><span>Никнейм</span><strong id="cabUserName">Гость</strong></div>
+          <div class="kv-row"><span>Почта</span><strong id="cabUserEmail">—</strong></div>
+          <div class="kv-row"><span>Баланс (демо)</span><strong>0 ₸</strong></div>
+          <div class="kv-row"><span>Статус API</span><span class="status-pill">Не подключён</span></div>
+        </div>
+        <div style="display:flex;gap:.55rem;margin-top:1rem">
+          <button class="btn-neon" style="flex:1" id="cabToPanelBtn" type="button">Панель серверов</button>
+          <button class="btn-ghost" id="cabLogoutBtn" type="button">Выйти</button>
+        </div>
+      </div>
+
+      <div class="box-sub">
+        <h4>Демо-заявки на серверы</h4>
+        <div id="cabOrdersList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Модальное окно: Панель управления серверами -->
+<div class="modal hidden" id="panelModal" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+  <div class="mbox wide">
+    <div class="mhead">
+      <h3 id="panelTitle">Панель управления серверами</h3>
+      <button class="xbtn" type="button" data-close="panelModal" aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="proto-note">
+      <strong>UI-прототип панели:</strong> управление питанием и живая консоль не подключены к игровому узлу. Для реального запуска серверов потребуется связка с демоном (например, Pterodactyl Wings или Docker Agent) по WebSocket/REST.
+    </div>
+
+    <div class="panel-grid">
+      <div class="box-sub">
+        <h4>Демо-серверы</h4>
+        <div id="panelServersList"></div>
+      </div>
+
+      <div class="box-sub">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.75rem">
+          <h4 id="panelActiveName" style="margin:0">Minecraft — Демо</h4>
+          <span class="status-pill" id="panelStatusPill">Макет (Offline)</span>
+        </div>
+
+        <div class="ip-row">
+          <div class="ip-box" id="panelIpBox">play.pixelhost.demo:25565</div>
+          <button class="btn-neon" id="copyIpBtn" type="button">Копировать IP</button>
+        </div>
+
+        <div class="ctrl-row">
+          <button class="btn-ctrl" data-action="start" type="button">▶ Старт (нужен API)</button>
+          <button class="btn-ctrl" data-action="restart" type="button">↻ Рестарт (нужен API)</button>
+          <button class="btn-ctrl" data-action="stop" type="button">■ Стоп (нужен API)</button>
+        </div>
+
+        <div class="console" id="panelConsole">[UI-консоль]: Ожидание подключения серверного WebSocket.
+[Подсказка]: Нажмите «Копировать IP» — эта кнопка работает локально.
+[Архитектура]: Команды Старт / Стоп / Рестарт передаются через API на игровой узел.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Модальное окно: Оформление заказа -->
+<div class="modal hidden" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
+  <div class="mbox">
+    <div class="mhead">
+      <h3 id="orderTitle">Оформление демо-заказа</h3>
+      <button class="xbtn" type="button" data-close="orderModal" aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="proto-note">
+      <strong>Оплата и создание сервера не активны:</strong> реальный заказ требует сервера, базы данных и подключения платёжной системы (например, Kaspi / Freedom Pay / Stripe).
+    </div>
+
+    <div class="box-sub" style="margin-bottom:1rem">
+      <div class="kv">
+        <div class="kv-row"><span>Игра</span><strong id="ordGame">—</strong></div>
+        <div class="kv-row"><span>Демо-тариф</span><strong id="ordPlan">—</strong></div>
+        <div class="kv-row"><span>Период</span><strong id="ordPeriod">—</strong></div>
+        <div class="kv-row"><span>Ориентировочная цена</span><strong id="ordPrice" style="color:var(--pink)">—</strong></div>
+      </div>
+    </div>
+
+    <label class="field">
+      Название будущего сервера
+      <input id="ordSrvName" type="text" placeholder="Например: Мой мир выживания">
+    </label>
+
+    <button class="btn-cta" style="width:100%" id="confirmOrderBtn" type="button">Сохранить демо-заявку в кабинет</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* --- 1. Тематические векторные сцены и иконки для каждой игры --- */
+  var ARTS = {
+    minecraft: `
+      <svg viewBox="0 0 430 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Тематическая иллюстрация Minecraft">
+        <defs>
+          <radialGradient id="mcPortal" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#e879f9" stop-opacity=".75"/>
+            <stop offset="65%" stop-color="#7c3aed" stop-opacity=".35"/>
+            <stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- Портал / ореол -->
+        <circle cx="220" cy="155" r="135" fill="url(#mcPortal)"/>
+        <rect x="130" y="25" width="180" height="245" rx="16" fill="rgba(168,85,247,.12)" stroke="#a855f7" stroke-opacity=".45" stroke-width="3"/>
+        <!-- Парящие блоки травы и алмаза -->
+        <g transform="translate(26,185)">
+          <rect width="38" height="38" rx="5" fill="#78350f" stroke="#451a03" stroke-width="2.5"/>
+          <rect width="38" height="11" rx="3" fill="#22c55e"/>
+        </g>
+        <g transform="translate(362,188) rotate(12)">
+          <rect width="34" height="34" rx="5" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+          <rect x="8" y="8" width="7" height="7" fill="#38bdf8"/>
+          <rect x="19" y="16" width="8" height="8" fill="#67e8f9"/>
+        </g>
+        <!-- Крипер -->
+        <g transform="translate(55,45) rotate(-5)">
+          <rect x="20" y="10" width="76" height="76" rx="5" fill="#22c55e" stroke="#14532d" stroke-width="3"/>
+          <rect x="28" y="18" width="16" height="16" fill="#4ade80"/>
+          <rect x="72" y="20" width="16" height="16" fill="#16a34a"/>
+          <rect x="34" y="34" width="15" height="15" fill="#09090b"/>
+          <rect x="67" y="34" width="15" height="15" fill="#09090b"/>
+          <rect x="49" y="49" width="18" height="14" fill="#09090b"/>
+          <rect x="41" y="55" width="10" height="20" fill="#09090b"/>
+          <rect x="65" y="55" width="10" height="20" fill="#09090b"/>
+          <rect x="28" y="86" width="60" height="110" rx="4" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+          <rect x="38" y="96" width="20" height="24" fill="#22c55e"/>
+          <rect x="60" y="135" width="18" height="24" fill="#15803d"/>
+          <rect x="22" y="192" width="32" height="36" fill="#15803d" stroke="#14532d" stroke-width="3"/>
+          <rect x="62" y="192" width="32" height="36" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+        </g>
+        <!-- Стив -->
+        <g transform="translate(158,28)">
+          <rect x="30" y="8" width="84" height="84" rx="6" fill="#d99b72" stroke="#451a03" stroke-width="3"/>
+          <rect x="30" y="8" width="84" height="24" fill="#4a2c18"/>
+          <rect x="30" y="24" width="14" height="14" fill="#4a2c18"/>
+          <rect x="100" y="24" width="14" height="14" fill="#4a2c18"/>
+          <rect x="42" y="46" width="16" height="10" fill="#fff"/>
+          <rect x="50" y="46" width="8" height="10" fill="#4f46e5"/>
+          <rect x="86" y="46" width="16" height="10" fill="#fff"/>
+          <rect x="86" y="46" width="8" height="10" fill="#4f46e5"/>
+          <rect x="56" y="66" width="32" height="14" fill="#7c2d12"/>
+          <rect x="62" y="66" width="20" height="7" fill="#b45309"/>
+          <rect x="24" y="92" width="96" height="108" rx="6" fill="#06b6d4" stroke="#083344" stroke-width="3"/>
+          <rect x="56" y="92" width="32" height="18" fill="#0e7490"/>
+          <rect x="-4" y="92" width="28" height="72" rx="4" fill="#22d3ee" stroke="#083344" stroke-width="3"/>
+          <rect x="-4" y="156" width="28" height="30" rx="4" fill="#d99b72" stroke="#451a03" stroke-width="3"/>
+          <rect x="120" y="92" width="28" height="72" rx="4" fill="#22d3ee" stroke="#083344" stroke-width="3"/>
+          <rect x="120" y="156" width="28" height="30" rx="4" fill="#d99b72" stroke="#451a03" stroke-width="3"/>
+          <rect x="26" y="200" width="44" height="70" rx="4" fill="#2563eb" stroke="#1e3a8a" stroke-width="3"/>
+          <rect x="74" y="200" width="44" height="70" rx="4" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="3"/>
+        </g>
+        <!-- Эллей -->
+        <g transform="translate(314,40) rotate(8)">
+          <path d="M5 35 L-25 18 L-10 52 Z" fill="#7dd3fc" opacity=".88"/>
+          <path d="M55 35 L85 18 L70 52 Z" fill="#7dd3fc" opacity=".88"/>
+          <rect x="10" y="8" width="42" height="42" rx="6" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
+          <rect x="20" y="22" width="7" height="13" rx="2" fill="#e0f2fe"/>
+          <rect x="35" y="22" width="7" height="13" rx="2" fill="#e0f2fe"/>
+          <path d="M18 50 L44 50 L50 86 L31 76 L12 86 Z" fill="#0ea5e9" stroke="#0369a1" stroke-width="2.5"/>
+        </g>
+        <!-- Частицы -->
+        <circle cx="46" cy="52" r="4" fill="#f0abfc"/>
+        <circle cx="388" cy="118" r="5" fill="#c084fc"/>
+        <circle cx="118" cy="260" r="3.5" fill="#ec4899"/>
+      </svg>`,
+    rust: `
+      <svg viewBox="0 0 420 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Тематическая иллюстрация Rust">
+        <defs>
+          <radialGradient id="rustSun" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fb923c" stop-opacity=".65"/>
+            <stop offset="70%" stop-color="#c2410c" stop-opacity=".2"/>
+            <stop offset="100%" stop-color="#c2410c" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="210" cy="145" r="130" fill="url(#rustSun)"/>
+        <!-- Шестерня на фоне -->
+        <g transform="translate(210,145)">
+          <circle r="92" fill="rgba(28,12,10,.7)" stroke="#f97316" stroke-width="10" stroke-dasharray="22 14"/>
+          <circle r="70" fill="rgba(234,88,12,.14)" stroke="#fb923c" stroke-width="2.5"/>
+        </g>
+        <!-- Силуэт базы / бункера -->
+        <path d="M90 218 L125 162 L175 162 L195 140 L255 140 L290 175 L330 218 Z" fill="#1c0d14" stroke="#f97316" stroke-width="3"/>
+        <rect x="195" y="172" width="32" height="46" fill="#2e1018" stroke="#fb923c" stroke-width="2"/>
+        <!-- Символ радиации / предупреждения сверху -->
+        <polygon points="210,48 232,86 188,86" fill="none" stroke="#fdba74" stroke-width="3"/>
+        <circle cx="210" cy="74" r="4" fill="#fb923c"/>
+        <text x="210" y="136" text-anchor="middle" fill="#fff" font-size="52" font-weight="900" letter-spacing="4">RUST</text>
+        <text x="210" y="250" text-anchor="middle" fill="#fdba74" font-size="13" font-weight="800" letter-spacing="3">ВЫЖИВАНИЕ • РЕЙДЫ • БАЗЫ</text>
+      </svg>`,
+    l4d2: `
+      <svg viewBox="0 0 420 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Тематическая иллюстрация Left 4 Dead 2">
+        <defs>
+          <radialGradient id="l4dGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ef4444" stop-opacity=".55"/>
+            <stop offset="70%" stop-color="#7f1d1d" stop-opacity=".2"/>
+            <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="210" cy="145" r="130" fill="url(#l4dGlow)"/>
+        <!-- Тактический прицел / знак карантина -->
+        <rect x="70" y="42" width="280" height="202" rx="26" fill="rgba(24,8,18,.82)" stroke="#ef4444" stroke-width="3"/>
+        <path d="M70 85 H95 M325 85 H350 M210 42 V64 M210 222 V244" stroke="#f87171" stroke-width="3"/>
+        <!-- Аптечка и 4 отметки выживших -->
+        <g transform="translate(174,56)">
+          <rect width="72" height="44" rx="8" fill="#dc2626" stroke="#fecaca" stroke-width="2"/>
+          <path d="M36 12 V32 M26 22 H46" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+        </g>
+        <text x="210" y="160" text-anchor="middle" fill="#fff" font-size="58" font-weight="900" letter-spacing="2">L4D2</text>
+        <!-- Четыре полосы выживших -->
+        <g transform="translate(148,182)">
+          <rect x="0" width="24" height="8" rx="4" fill="#fca5a5"/>
+          <rect x="32" width="24" height="8" rx="4" fill="#f87171"/>
+          <rect x="64" width="24" height="8" rx="4" fill="#ef4444"/>
+          <rect x="96" width="24" height="8" rx="4" fill="#dc2626"/>
+        </g>
+        <text x="210" y="220" text-anchor="middle" fill="#fca5a5" font-size="13" font-weight="800" letter-spacing="2.5">КООПЕРАТИВ • СРАЖЕНИЯ</text>
+      </svg>`,
+    zomboid: `
+      <svg viewBox="0 0 420 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Тематическая иллюстрация Project Zomboid">
+        <defs>
+          <radialGradient id="pzGlow" cx="50%" cy="45%" r="52%">
+            <stop offset="0%" stop-color="#3b82f6" stop-opacity=".5"/>
+            <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="210" cy="145" r="130" fill="url(#pzGlow)"/>
+        <!-- Силуэт ночного города -->
+        <rect x="58" y="40" width="304" height="205" rx="24" fill="rgba(12,18,40,.85)" stroke="#60a5fa" stroke-width="3"/>
+        <path d="M72 215 V140 H112 V110 H150 V165 H182 V95 H232 V155 H268 V122 H310 V172 H348 V215 Z" fill="#0f172a" stroke="#3b82f6" stroke-opacity=".5" stroke-width="2"/>
+        <!-- Окна в зданиях -->
+        <rect x="122" y="122" width="8" height="10" fill="#fde047" opacity=".8"/>
+        <rect x="195" y="112" width="10" height="12" fill="#93c5fd" opacity=".7"/>
+        <rect x="282" y="138" width="9" height="10" fill="#fde047" opacity=".75"/>
+        <!-- Луч фонарика -->
+        <polygon points="95,210 310,120 335,195" fill="rgba(147,197,253,.14)"/>
+        <text x="210" y="116" text-anchor="middle" fill="#fff" font-size="28" font-weight="900" letter-spacing="3">PROJECT</text>
+        <text x="210" y="156" text-anchor="middle" fill="#93c5fd" font-size="38" font-weight="900" letter-spacing="2">ZOMBOID</text>
+        <text x="210" y="232" text-anchor="middle" fill="#bfdbfe" font-size="12" font-weight="800" letter-spacing="2.5">ВЫЖИВАНИЕ В КАРАНТИННОЙ ЗОНЕ</text>
+      </svg>`,
+    terraria: `
+      <svg viewBox="0 0 420 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Тематическая иллюстрация Terraria">
+        <defs>
+          <radialGradient id="terGlow" cx="50%" cy="45%" r="52%">
+            <stop offset="0%" stop-color="#4ade80" stop-opacity=".48"/>
+            <stop offset="65%" stop-color="#a855f7" stop-opacity=".2"/>
+            <stop offset="100%" stop-color="#16a34a" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="210" cy="145" r="132" fill="url(#terGlow)"/>
+        <!-- Парящий остров -->
+        <path d="M95 190 H325 L292 232 L245 224 L210 256 L170 226 L128 235 Z" fill="#78350f" stroke="#451a03" stroke-width="3"/>
+        <rect x="92" y="176" width="236" height="18" rx="6" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+        <!-- Пиксельное дерево -->
+        <rect x="132" y="115" width="22" height="62" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
+        <circle cx="143" cy="96" r="34" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+        <circle cx="124" cy="88" r="18" fill="#22c55e"/>
+        <!-- Кристалл маны / жизни справа -->
+        <polygon points="285,126 303,152 285,176 267,152" fill="#ec4899" stroke="#fbcfe8" stroke-width="2.5"/>
+        <!-- Глаз Ктулху / Слизень -->
+        <path d="M210 176 C210 150 248 150 248 176 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="2.5" opacity=".9"/>
+        <text x="210" y="92" text-anchor="middle" fill="#fff" font-size="34" font-weight="900" letter-spacing="2" style="text-shadow:0 4px 12px #000">TERRARIA</text>
+        <!-- Звёзды -->
+        <circle cx="84" cy="70" r="4" fill="#fde047"/>
+        <circle cx="332" cy="65" r="5" fill="#f0abfc"/>
+      </svg>`
+  };
+
+  var TAB_ICONS = {
+    minecraft: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" fill="#22c55e" stroke="#fff" stroke-width="1.5"/><rect x="6" y="7" width="4" height="4" fill="#09090b"/><rect x="14" y="7" width="4" height="4" fill="#09090b"/><rect x="10" y="11" width="4" height="3" fill="#09090b"/><rect x="8" y="13" width="2.5" height="5" fill="#09090b"/><rect x="13.5" y="13" width="2.5" height="5" fill="#09090b"/></svg>',
+    rust: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="#fb923c" stroke-width="3" stroke-dasharray="4 2"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg>',
+    l4d2: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="14" rx="3" fill="#ef4444" stroke="#fff" stroke-width="1.5"/><path d="M12 8v8M8 12h8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    zomboid: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" fill="#2563eb" stroke="#93c5fd" stroke-width="1.5"/><path d="M8 9h8l-8 6h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    terraria: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="10.5" y="13" width="3" height="7" fill="#a16207"/><circle cx="12" cy="9.5" r="6" fill="#22c55e" stroke="#bbf7d0" stroke-width="1.5"/></svg>'
+  };
+
+  var GAMES = [
+    {
+      id:"minecraft",
+      name:"Minecraft",
+      sub:"Java & Bedrock",
+      badge:"🎮 Игровое направление • Minecraft",
+      glow:"rgba(236, 72, 153, 0.25)",
+      tabBg:"linear-gradient(135deg, #16a34a, #7c3aed)",
+      desc:"Создавайте миры, настраивайте сборки с модами и играйте с друзьями. Интерфейс готов к подключению игрового бэкенда.",
+      demoIp:"mc.pixelhost.demo:25565",
+      plans:[
+        {name:"Демо Старт", basePrice:1500, specs:["Демо-профиль: Базовый","Пример слотов: до 10 игроков","Поддержка сборки: Vanilla / Paper (пример)","Ресурсы настраиваются на сервере"]},
+        {name:"Демо Выживание", basePrice:2900, popular:true, specs:["Демо-профиль: Сбалансированный","Пример слотов: до 25 игроков","Поддержка модов: Forge / Fabric (пример)","Параметры определяются бэкендом"]},
+        {name:"Демо Сообщество", basePrice:5400, specs:["Демо-профиль: Расширенный","Пример слотов: крупный мир","Место под плагины и миры (пример)","Индивидуальная конфигурация узла"]}
+      ]
+    },
+    {
+      id:"rust",
+      name:"Rust",
+      sub:"Выживание",
+      badge:"⚔️ Игровое направление • Rust",
+      glow:"rgba(249, 115, 22, 0.24)",
+      tabBg:"linear-gradient(135deg, #c2410c, #581c87)",
+      desc:"Шаблон страницы для серверов Rust с поддержкой переключения планов и подготовки конфигурации под Oxide/uMod.",
+      demoIp:"rust.pixelhost.demo:28015",
+      plans:[
+        {name:"Демо Отряд", basePrice:3500, specs:["Демо-профиль: Небольшая карта","Пример слотов: до 30 игроков","Макет под Oxide / uMod","Реальные лимиты задаются на хосте"]},
+        {name:"Демо Клан", basePrice:6200, popular:true, specs:["Демо-профиль: Стандартная карта","Пример слотов: до 100 игроков","Поддержка плагинов (пример)","Параметры определяются бэкендом"]},
+        {name:"Демо Арена", basePrice:9900, specs:["Демо-профиль: Высокая нагрузка","Пример слотов: большой онлайн","Расширенная настройка (пример)","Требует выделенного бэкенд-узла"]}
+      ]
+    },
+    {
+      id:"l4d2",
+      name:"Left 4 Dead 2",
+      sub:"Кооператив",
+      badge:"🔥 Игровое направление • Left 4 Dead 2",
+      glow:"rgba(239, 68, 68, 0.24)",
+      tabBg:"linear-gradient(135deg, #991b1b, #6b21a8)",
+      desc:"Профили для кооперативных кампаний и режима сражений. Нажмите на тариф, чтобы открыть макет оформления заказа.",
+      demoIp:"l4d2.pixelhost.demo:27015",
+      plans:[
+        {name:"Демо Кампания", basePrice:1400, specs:["Демо-профиль: Кооп 4 игрока","Базовая конфигурация (пример)","Место под кастомные карты","Параметры определяются бэкендом"]},
+        {name:"Демо Сражение", basePrice:2600, popular:true, specs:["Демо-профиль: 8 игроков (4x4)","Макет под SourceMod-плагины","Быстрый доступ к консоли (UI)","Реальные лимиты задаются на хосте"]},
+        {name:"Демо Турнир", basePrice:4500, specs:["Демо-профиль: Расширенный","Несколько конфигов матчей (пример)","Слоты и плагины на выбор","Требует подключения SteamCMD"]}
+      ]
+    },
+    {
+      id:"zomboid",
+      name:"Project Zomboid",
+      sub:"Апокалипсис",
+      badge:"🧟 Игровое направление • Project Zomboid",
+      glow:"rgba(59, 130, 246, 0.24)",
+      tabBg:"linear-gradient(135deg, #1d4ed8, #7e22ce)",
+      desc:"Демонстрационные тарифы для совместного выживания и модификаций из мастерской в рамках проекта PIXELHOST.",
+      demoIp:"pz.pixelhost.demo:16261",
+      plans:[
+        {name:"Демо Убежище", basePrice:1900, specs:["Демо-профиль: Для друзей","Пример слотов: до 8 игроков","Небольшой набор модов (пример)","Реальные ресурсы задаются на сервере"]},
+        {name:"Демо Выживший", basePrice:3400, popular:true, specs:["Демо-профиль: С модами Workshop","Пример слотов: до 20 игроков","Сохранение мира (макет)","Параметры определяются бэкендом"]},
+        {name:"Демо РП-Город", basePrice:5900, specs:["Демо-профиль: Крупное RP-сообщество","Пример слотов: от 32+ игроков","Расширенный список модов (пример)","Требует настройки на бэкенде"]}
+      ]
+    },
+    {
+      id:"terraria",
+      name:"Terraria",
+      sub:"2D Песочница",
+      badge:"🌳 Игровое направление • Terraria",
+      glow:"rgba(34, 197, 94, 0.22)",
+      tabBg:"linear-gradient(135deg, #15803d, #6d28d9)",
+      desc:"Лёгкие демонстрационные тарифы для классического прохождения или сборок на базе tModLoader.",
+      demoIp:"terraria.pixelhost.demo:7777",
+      plans:[
+        {name:"Демо Старт", basePrice:1100, specs:["Демо-профиль: Ванильная игра","Пример слотов: до 8 игроков","Маленький/средний мир (пример)","Параметры определяются бэкендом"]},
+        {name:"Демо Моды", basePrice:2100, popular:true, specs:["Демо-профиль: tModLoader","Пример слотов: до 16 игроков","Крупный мир и моды (пример)","Реальные лимиты задаются на хосте"]},
+        {name:"Демо Портал", basePrice:3800, specs:["Демо-профиль: Сообщество","Пример слотов: от 20+ игроков","Макет под TShock-плагины","Требует подключения узла"]}
+      ]
+    }
+  ];
+
+  /* --- 2. Состояние приложения (State) --- */
+  var state = {
+    activeGameId: "minecraft",
+    billingMult: 1,
+    billingLabel: "/ мес",
+    authMode: "login",
+    user: loadJSON("pixelhost_demo_user", null),
+    orders: loadJSON("pixelhost_demo_orders", []),
+    selectedOrderDraft: null,
+    activePanelServerIndex: 0
+  };
+
+  function $(id){ return document.getElementById(id); }
+  function loadJSON(key, fallback){
+    try{
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    }catch(e){ return fallback; }
+  }
+  function saveJSON(key, val){
+    try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){}
+  }
+  function formatKZT(num){
+    return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " ₸";
+  }
+
+  /* --- 3. Уведомления (Toast) --- */
+  function toast(text){
+    var wrap = $("toastWrap");
+    var el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = text;
+    wrap.appendChild(el);
+    setTimeout(function(){
+      el.style.opacity = "0";
+      el.style.transition = "opacity .25s";
+      setTimeout(function(){ el.remove(); }, 250);
+    }, 3200);
+  }
+
+  /* --- 4. Копирование IP с fallback для локальных файлов --- */
+  function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).catch(function(){ fallbackCopy(text); });
+    }
+    fallbackCopy(text);
+    return Promise.resolve();
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    ta.remove();
+  }
+
+  /* --- 5. Переключение игр и отрисовка тарифов --- */
+  function renderGameTabs(){
+    var strip = $("gamesStrip");
+    strip.textContent = "";
+    GAMES.forEach(function(g){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "game-tab" + (g.id === state.activeGameId ? " active" : "");
+      btn.style.setProperty("--tab-bg", g.tabBg);
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", g.id === state.activeGameId ? "true" : "false");
+
+      var ico = document.createElement("span");
+      ico.className = "game-tab-icon";
+      ico.innerHTML = TAB_ICONS[g.id] || "";
+
+      var title = document.createElement("span");
+      title.className = "game-tab-title";
+      title.textContent = g.name;
+
+      var sub = document.createElement("span");
+      sub.className = "game-tab-sub";
+      sub.textContent = g.sub;
+
+      btn.appendChild(ico);
+      btn.appendChild(title);
+      btn.appendChild(sub);
+      btn.onclick = function(){ selectGame(g.id); };
+      strip.appendChild(btn);
+    });
+  }
+
+  function triggerHeroAnimation(){
+    var c = $("heroContent"), v = $("heroVisual");
+    c.classList.remove("anim-swap");
+    v.classList.remove("anim-swap");
+    void c.offsetWidth;
+    c.classList.add("anim-swap");
+    v.classList.add("anim-swap");
+  }
+
+  function selectGame(gameId){
+    var g = GAMES.find(function(item){ return item.id === gameId; }) || GAMES[0];
+    state.activeGameId = g.id;
+
+    $("games").style.setProperty("--hero-glow", g.glow);
+    $("heroBadge").textContent = g.badge;
+    $("heroTitle").textContent = g.name;
+    $("heroDesc").textContent = g.desc;
+    $("heroVisual").innerHTML = ARTS[g.id];
+    triggerHeroAnimation();
+
+    var plansTitle = $("plansTitle");
+    plansTitle.textContent = "Тарифы для ";
+    var span = document.createElement("span");
+    span.textContent = g.name;
+    plansTitle.appendChild(span);
+
+    renderGameTabs();
+    renderPlans(g);
+  }
+
+  function renderPlans(game){
+    var grid = $("plansGrid");
+    grid.textContent = "";
+
+    game.plans.forEach(function(p, idx){
+      var priceValue = p.basePrice * state.billingMult;
+      var card = document.createElement("article");
+      card.className = "plan-card" + (p.popular ? " popular" : "");
+      card.style.animationDelay = (idx * 65) + "ms";
+
+      if(p.popular){
+        var pop = document.createElement("span");
+        pop.className = "plan-tag";
+        pop.textContent = "ПОПУЛЯРНЫЙ МАКЕТ";
+        card.appendChild(pop);
+      }
+
+      var demoChip = document.createElement("span");
+      demoChip.className = "plan-demo-chip";
+      demoChip.textContent = "Демо-тариф";
+      card.appendChild(demoChip);
+
+      var name = document.createElement("h3");
+      name.className = "plan-name";
+      name.textContent = p.name;
+      card.appendChild(name);
+
+      var price = document.createElement("div");
+      price.className = "plan-price";
+      price.textContent = formatKZT(priceValue) + " ";
+      var periodSpan = document.createElement("span");
+      periodSpan.textContent = state.billingLabel;
+      price.appendChild(periodSpan);
+      card.appendChild(price);
+
+      var ul = document.createElement("ul");
+      ul.className = "plan-specs";
+      p.specs.forEach(function(specText){
+        var li = document.createElement("li");
+        li.textContent = specText;
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "plan-btn";
+      btn.textContent = "Заказать сервер";
+      btn.onclick = function(){ openOrderModal(game, p, priceValue); };
+      card.appendChild(btn);
+
+      grid.appendChild(card);
+    });
+  }
+
+  /* --- 6. Переключатель периода оплаты --- */
+  $("billingSwitch").onclick = function(e){
+    var btn = e.target.closest("button");
+    if(!btn) return;
+    state.billingMult = parseFloat(btn.getAttribute("data-mult")) || 1;
+    state.billingLabel = btn.getAttribute("data-label") || "/ мес";
+    Array.from($("billingSwitch").querySelectorAll("button")).forEach(function(b){
+      b.classList.toggle("active", b === btn);
+    });
+    var g = GAMES.find(function(x){ return x.id === state.activeGameId; }) || GAMES[0];
+    renderPlans(g);
+  };
+
+  /* --- 7. Модальные окна --- */
+  function openModal(id){ $(id).classList.remove("hidden"); }
+  function closeModal(id){ $(id).classList.add("hidden"); }
+
+  document.querySelectorAll("[data-close]").forEach(function(btn){
+    btn.onclick = function(){ closeModal(btn.getAttribute("data-close")); };
+  });
+  ["authModal","cabinetModal","panelModal","orderModal"].forEach(function(id){
+    $(id).addEventListener("click", function(e){
+      if(e.target === $(id)) closeModal(id);
+    });
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){
+      ["authModal","cabinetModal","panelModal","orderModal"].forEach(closeModal);
+    }
+  });
+
+  /* --- 8. Авторизация и Личный кабинет (UI-прототип) --- */
+  function syncHeaderUserUI(){
+    var label = state.user ? ("Кабинет: " + state.user.name) : "Личный кабинет";
+    $("openAuthBtn").textContent = label;
+    $("mobAuthBtn").textContent = label;
+  }
+
+  function openAccountFlow(){
+    if(state.user){
+      renderCabinet();
+      openModal("cabinetModal");
+    }else{
+      $("authMsg").textContent = "";
+      openModal("authModal");
+    }
+  }
+
+  $("authTabs").onclick = function(e){
+    var btn = e.target.closest("button");
+    if(!btn) return;
+    state.authMode = btn.getAttribute("data-mode");
+    Array.from($("authTabs").children).forEach(function(b){
+      b.classList.toggle("active", b === btn);
+    });
+    var isReg = state.authMode === "register";
+    $("regNameField").classList.toggle("hidden", !isReg);
+    $("authSubmitBtn").textContent = isReg ? "Создать демо-профиль" : "Войти в кабинет (демо)";
+    $("authMsg").textContent = "";
+  };
+
+  $("authForm").onsubmit = function(e){
+    e.preventDefault();
+    var email = $("authEmail").value.trim();
+    var pass = $("authPass").value;
+    var name = $("authName").value.trim();
+    var msg = $("authMsg");
+
+    if(!/^\S+@\S+\.\S+$/.test(email)){
+      msg.textContent = "Введите корректный адрес почты.";
+      return;
+    }
+    if(pass.length < 6){
+      msg.textContent = "Пароль должен быть не короче 6 символов.";
+      return;
+    }
+    if(state.authMode === "register" && !name){
+      msg.textContent = "Укажите имя игрока.";
+      return;
+    }
+
+    var displayName = name || email.split("@")[0];
+    state.user = { name: displayName, email: email };
+    saveJSON("pixelhost_demo_user", state.user);
+    syncHeaderUserUI();
+    closeModal("authModal");
+    renderCabinet();
+    openModal("cabinetModal");
+    toast("Открыт демо-кабинет для " + displayName + " (без серверной проверки)");
+  };
+
+  function renderCabinet(){
+    $("cabUserName").textContent = state.user ? state.user.name : "Гость";
+    $("cabUserEmail").textContent = state.user ? state.user.email : "—";
+
+    var list = $("cabOrdersList");
+    list.textContent = "";
+    if(!state.orders.length){
+      var empty = document.createElement("p");
+      empty.style.color = "var(--muted)";
+      empty.style.fontSize = ".88rem";
+      empty.textContent = "Пока нет демо-заявок. Выберите любой тариф на главной странице.";
+      list.appendChild(empty);
+      return;
+    }
+    state.orders.forEach(function(ord){
+      var row = document.createElement("div");
+      row.className = "srv-item";
+      row.style.cursor = "default";
+
+      var left = document.createElement("div");
+      var title = document.createElement("strong");
+      title.textContent = ord.serverName + " (" + ord.gameName + ")";
+      var sub = document.createElement("div");
+      sub.style.fontSize = ".8rem";
+      sub.style.color = "var(--muted)";
+      sub.textContent = ord.planName + " • " + ord.priceText + " " + ord.period;
+      left.appendChild(title);
+      left.appendChild(sub);
+
+      var st = document.createElement("span");
+      st.className = "status-pill";
+      st.textContent = "Ожидает бэкенд";
+
+      row.appendChild(left);
+      row.appendChild(st);
+      list.appendChild(row);
+    });
+  }
+
+  $("cabLogoutBtn").onclick = function(){
+    state.user = null;
+    saveJSON("pixelhost_demo_user", null);
+    syncHeaderUserUI();
+    closeModal("cabinetModal");
+    toast("Вы вышли из демо-профиля.");
+  };
+  $("cabToPanelBtn").onclick = function(){
+    closeModal("cabinetModal");
+    openPanelModal();
+  };
+
+  /* --- 9. Оформление демо-заказа --- */
+  function openOrderModal(game, plan, priceValue){
+    state.selectedOrderDraft = {
+      gameId: game.id,
+      gameName: game.name,
+      planName: plan.name,
+      priceText: formatKZT(priceValue),
+      period: state.billingLabel,
+      demoIp: game.demoIp
+    };
+    $("ordGame").textContent = game.name;
+    $("ordPlan").textContent = plan.name;
+    $("ordPeriod").textContent = state.billingLabel.replace("/ ", "");
+    $("ordPrice").textContent = formatKZT(priceValue);
+    $("ordSrvName").value = game.name + " Сервер";
+    openModal("orderModal");
+  }
+
+  $("confirmOrderBtn").onclick = function(){
+    if(!state.selectedOrderDraft) return;
+    var srvName = $("ordSrvName").value.trim() || (state.selectedOrderDraft.gameName + " Сервер");
+    state.orders.unshift({
+      id: Date.now(),
+      serverName: srvName,
+      gameId: state.selectedOrderDraft.gameId,
+      gameName: state.selectedOrderDraft.gameName,
+      planName: state.selectedOrderDraft.planName,
+      priceText: state.selectedOrderDraft.priceText,
+      period: state.selectedOrderDraft.period,
+      demoIp: state.selectedOrderDraft.demoIp
+    });
+    saveJSON("pixelhost_demo_orders", state.orders);
+    closeModal("orderModal");
+    if(!state.user){
+      state.user = { name: "Демо-игрок", email: "demo@pixelhost.local" };
+      saveJSON("pixelhost_demo_user", state.user);
+      syncHeaderUserUI();
+    }
+    renderCabinet();
+    openModal("cabinetModal");
+    toast("Демо-заявка сохранена локально (для реального заказа нужен платёжный шлюз).");
+  };
+
+  /* --- 10. Панель управления серверами (UI-прототип) --- */
+  function getPanelServers(){
+    if(state.orders.length){
+      return state.orders.map(function(o){
+        return { name: o.serverName, game: o.gameName, ip: o.demoIp };
+      });
+    }
+    return GAMES.map(function(g){
+      return { name: g.name + " (Макет)", game: g.name, ip: g.demoIp };
+    });
+  }
+
+  function openPanelModal(){
+    var servers = getPanelServers();
+    if(state.activePanelServerIndex >= servers.length) state.activePanelServerIndex = 0;
+
+    var list = $("panelServersList");
+    list.textContent = "";
+    servers.forEach(function(srv, idx){
+      var item = document.createElement("div");
+      item.className = "srv-item" + (idx === state.activePanelServerIndex ? " active" : "");
+
+      var left = document.createElement("div");
+      var nm = document.createElement("strong");
+      nm.style.display = "block";
+      nm.style.fontSize = ".9rem";
+      nm.textContent = srv.name;
+      var gm = document.createElement("span");
+      gm.style.fontSize = ".78rem";
+      gm.style.color = "var(--muted)";
+      gm.textContent = srv.game;
+      left.appendChild(nm);
+      left.appendChild(gm);
+
+      var badge = document.createElement("span");
+      badge.className = "status-pill";
+      badge.textContent = "Макет";
+
+      item.appendChild(left);
+      item.appendChild(badge);
+      item.onclick = function(){
+        state.activePanelServerIndex = idx;
+        openPanelModal();
+      };
+      list.appendChild(item);
+    });
+
+    var current = servers[state.activePanelServerIndex];
+    $("panelActiveName").textContent = current.name;
+    $("panelIpBox").textContent = current.ip;
+    openModal("panelModal");
+  }
+
+  $("copyIpBtn").onclick = function(){
+    var ip = $("panelIpBox").textContent;
+    copyText(ip).then(function(){
+      toast("IP скопирован: " + ip);
+    });
+  };
+
+  document.querySelectorAll("[data-action]").forEach(function(btn){
+    btn.onclick = function(){
+      var act = btn.getAttribute("data-action");
+      var con = $("panelConsole");
+      con.textContent += "\n[UI-событие]: Нажата кнопка «" + act + "». Для выполнения требуется подключение API игрового узла.";
+      con.scrollTop = con.scrollHeight;
+      toast("Для управления питанием требуется подключённый серверный backend.");
+    };
+  });
+
+  /* --- 11. Навигация и мобильное меню --- */
+  $("openAuthBtn").onclick = openAccountFlow;
+  $("mobAuthBtn").onclick = function(){ $("mobileMenu").classList.remove("open"); openAccountFlow(); };
+  $("openPanelBtn").onclick = openPanelModal;
+  $("heroPanelBtn").onclick = openPanelModal;
+  $("mobPanelBtn").onclick = function(){ $("mobileMenu").classList.remove("open"); openPanelModal(); };
+
+  $("footAuth").onclick = function(e){ e.preventDefault(); $("authMsg").textContent = ""; openModal("authModal"); };
+  $("footCabinet").onclick = function(e){ e.preventDefault(); openAccountFlow(); };
+  $("footPanel").onclick = function(e){ e.preventDefault(); openPanelModal(); };
+
+  $("burgerBtn").onclick = function(){
+    $("mobileMenu").classList.toggle("open");
+  };
+  document.querySelectorAll(".mob-link").forEach(function(a){
+    a.onclick = function(){ $("mobileMenu").classList.remove("open"); };
+  });
+
+  /* --- Инициализация --- */
+  syncHeaderUserUI();
+  selectGame("minecraft");
+})();
+</script>
+</body>
+</html>
